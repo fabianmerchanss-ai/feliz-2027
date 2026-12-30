@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Feliz Año Nuevo 2027 - Mensaje Interactivo</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #050814;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    @keyframes subtitlePop {
+      0% { opacity: 0; transform: translateY(10px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .subtitle-anim {
+      animation: subtitlePop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .glass-card {
+      background: rgba(12, 18, 34, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+  </style>
+</head>
+<body class="w-screen h-screen relative text-slate-100 overflow-hidden">
+
+  <!-- Lienzo principal de fondo: cielo estrellado, fuegos artificiales y personaje 2.5D -->
+  <canvas id="stage" class="fixed inset-0 w-full h-full block"></canvas>
+
+  <!-- VISTA 1: INTRO + CAMPO DE NOMBRE + CONTADOR BLOQUEADO HASTA LAS 12:00 -->
+  <main id="introView" class="relative z-10 w-full h-full flex flex-col items-center justify-center p-4 sm:p-6">
+    <div class="glass-card w-full max-w-md rounded-3xl border border-slate-700/60 p-6 sm:p-7 shadow-[0_25px_80px_rgba(0,0,0,0.75)] flex flex-col items-center gap-5 text-center">
+
+      <!-- Insignia superior dinámica -->
+      <div id="headerBadge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-xs font-extrabold tracking-wider uppercase">
+        <span id="badgeDot" class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+        <span id="headerBadgeText">CUENTA REGRESIVA • 2027</span>
+      </div>
+
+      <div class="space-y-1">
+        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+          ¡Feliz Año Nuevo 2027!
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-300">
+          Escribe tu nombre y espera a las 12:00 para abrir tu saludo especial.
+        </p>
+      </div>
+
+      <!-- Campo de nombre (siempre visible encima del contador) -->
+      <div class="w-full space-y-2.5">
+        <input
+          id="nameInput"
+          type="text"
+          autocomplete="off"
+          placeholder="Pon tu nombre"
+          class="w-full bg-slate-900/90 border-2 border-slate-700 focus:border-amber-400 text-white placeholder-slate-400 text-center text-base font-bold rounded-2xl px-4 py-3.5 outline-none transition shadow-inner"
+        />
+
+        <!-- Botón desbloqueado SOLO a partir de las 12:00 del 1 de enero de 2027 -->
+        <div id="actionBox" class="hidden w-full pt-1">
+          <button
+            id="openMsgBtn"
+            type="button"
+            class="w-full bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:brightness-110 active:scale-95 text-slate-950 font-black text-base py-3.5 px-5 rounded-2xl shadow-lg shadow-amber-500/30 transition cursor-pointer"
+          >
+            ✨ Ver mensaje ✨
+          </button>
+        </div>
+
+        <!-- Selector especial cuando escriben "Sebastián" -->
+        <div id="sebastianBox" class="hidden w-full bg-slate-900/95 border border-amber-400/50 rounded-2xl p-3.5 space-y-2.5">
+          <p class="text-xs sm:text-sm font-bold text-amber-300">¿Cuál Sebastián eres?</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button
+              id="sebPrimoBtn"
+              type="button"
+              class="bg-cyan-500 hover:bg-cyan-400 active:scale-95 text-slate-950 font-extrabold py-2.5 px-3 rounded-xl text-sm transition cursor-pointer"
+            >
+              Primo
+            </button>
+            <button
+              id="sebAmigoBtn"
+              type="button"
+              class="bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-extrabold py-2.5 px-3 rounded-xl text-sm transition cursor-pointer"
+            >
+              Amigo
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contador regresivo real con cambio de color progresivo -->
+      <div id="countdownBox" class="w-full rounded-2xl border border-indigo-500/35 bg-slate-950/75 p-4 space-y-2.5 transition-colors duration-500">
+        <p id="countdownHint" class="text-[11px] font-bold uppercase tracking-widest text-indigo-300">
+          Faltan para el 1 de enero de 2027
+        </p>
+        <div class="grid grid-cols-4 gap-2">
+          <div class="bg-slate-900/90 rounded-xl py-2.5 px-1 border border-slate-800">
+            <div id="cdDays" class="text-2xl sm:text-3xl font-black text-white tabular-nums">00</div>
+            <div class="text-[10px] font-bold text-slate-400 uppercase">Días</div>
+          </div>
+          <div class="bg-slate-900/90 rounded-xl py-2.5 px-1 border border-slate-800">
+            <div id="cdHours" class="text-2xl sm:text-3xl font-black text-white tabular-nums">00</div>
+            <div class="text-[10px] font-bold text-slate-400 uppercase">Horas</div>
+          </div>
+          <div class="bg-slate-900/90 rounded-xl py-2.5 px-1 border border-slate-800">
+            <div id="cdMins" class="text-2xl sm:text-3xl font-black text-white tabular-nums">00</div>
+            <div class="text-[10px] font-bold text-slate-400 uppercase">Min</div>
+          </div>
+          <div class="bg-slate-900/90 rounded-xl py-2.5 px-1 border border-slate-800">
+            <div id="cdSecs" class="text-2xl sm:text-3xl font-black text-white tabular-nums">00</div>
+            <div class="text-[10px] font-bold text-slate-400 uppercase">Seg</div>
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-400">
+          El botón para abrir el mensaje se activará automáticamente a las 12:00 AM.
+        </p>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- VISTA 2: MENSAJE ANIMADO CON SUBTÍTULOS SINCRONIZADOS -->
+  <section id="messageOverlay" class="hidden fixed inset-0 z-20 pointer-events-none flex flex-col justify-between items-center p-4 sm:p-6">
+    <!-- Encabezado superior del saludo -->
+    <div class="w-full max-w-lg flex flex-col items-center gap-1.5 pt-1">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-slate-950/75 border border-amber-400/40 backdrop-blur-md shadow-lg">
+        <span class="text-amber-300 text-xs sm:text-sm font-extrabold tracking-wide uppercase" id="greetingRecipient">
+          Para ti • 2027
+        </span>
+      </div>
+    </div>
+
+    <!-- Subtítulos sincronizados + botones inferiores -->
+    <div class="w-full max-w-lg flex flex-col items-center gap-3 pb-2 sm:pb-4 pointer-events-auto">
+      <div class="w-full glass-card border border-slate-700/70 rounded-2xl px-5 py-4 shadow-2xl min-h-[96px] flex items-center justify-center text-center">
+        <p id="subtitleText" class="text-base sm:text-lg font-extrabold text-white leading-snug tracking-tight">
+          ¡Feliz Año Nuevo 2027!
+        </p>
+      </div>
+
+      <div class="w-full grid grid-cols-2 gap-2.5">
+        <button
+          id="repeatBtn"
+          type="button"
+          class="bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-extrabold py-3 px-4 rounded-xl text-sm shadow-lg transition cursor-pointer"
+        >
+          ↺ Repetir mensaje
+        </button>
+        <button
+          id="otherNameBtn"
+          type="button"
+          class="bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-slate-100 font-bold py-3 px-4 rounded-xl text-sm border border-slate-600 transition cursor-pointer"
+        >
+          ✎ Otro nombre
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. MODO PRODUCCIÓN (BLOQUEADO HASTA LAS 12:00 DEL 1 DE ENERO DE 2027)
+      // ============================================================
+      const MODO_PRUEBA_YA_ES_12 = false;
+      const TARGET_DATE = new Date('2027-01-01T00:00:00').getTime();
+
+      // Referencias DOM
+      const canvas = document.getElementById('stage');
+      const ctx = canvas.getContext('2d');
+      const introView = document.getElementById('introView');
+      const messageOverlay = document.getElementById('messageOverlay');
+      const nameInput = document.getElementById('nameInput');
+      const actionBox = document.getElementById('actionBox');
+      const openMsgBtn = document.getElementById('openMsgBtn');
+      const sebastianBox = document.getElementById('sebastianBox');
+      const sebPrimoBtn = document.getElementById('sebPrimoBtn');
+      const sebAmigoBtn = document.getElementById('sebAmigoBtn');
+      const countdownBox = document.getElementById('countdownBox');
+      const countdownHint = document.getElementById('countdownHint');
+      const headerBadge = document.getElementById('headerBadge');
+      const badgeDot = document.getElementById('badgeDot');
+      const headerBadgeText = document.getElementById('headerBadgeText');
+      const cdDays = document.getElementById('cdDays');
+      const cdHours = document.getElementById('cdHours');
+      const cdMins = document.getElementById('cdMins');
+      const cdSecs = document.getElementById('cdSecs');
+      const greetingRecipient = document.getElementById('greetingRecipient');
+      const subtitleText = document.getElementById('subtitleText');
+      const repeatBtn = document.getElementById('repeatBtn');
+      const otherNameBtn = document.getElementById('otherNameBtn');
+
+      // Estado general
+      let viewMode = 'intro'; // 'intro' | 'greeting'
+      let isSpeaking = false;
+      let messageFinished = false;
+      let currentPhrases = [];
+      let phraseTimer = null;
+      let lastSelectedSebastianRole = null;
+      let activeEmotion = 'happy'; // 'happy' | 'love' | 'warm' | 'funny'
+      let blinkTimer = 2.4;
+      let blinkAmount = 0;
+
+      // Utilidades matemáticas
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const lerp = (a, b, t) => a + (b - a) * clamp(t, 0, 1);
+
+      // Normalizar texto (sin mayúsculas ni tildes)
+      function normalizeText(str) {
+        return (str || '')
+          .trim()
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '');
+      }
+
+      // Capitalizar bonito un nombre
+      function prettyName(str) {
+        const clean = (str || '').trim();
+        if (!clean) return '';
+        return clean
+          .split(/\s+/)
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+          .join(' ');
+      }
+
+      // ============================================================
+      // 2. AUDIO FESTIVO PROCEDURAL (SIN VOZ ROBÓTICA)
+      // ============================================================
+      let audioCtx = null;
+
+      function ensureAudio() {
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+        } catch (_) {}
+      }
+
+      function playFestiveChime() {
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5]; // Do5, Mi5, Sol5, Do6
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.11);
+          g.gain.setValueAtTime(0.0001, now + i * 0.11);
+          g.gain.linearRampToValueAtTime(0.11, now + i * 0.11 + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.11 + 0.9);
+          osc.connect(g);
+          g.connect(audioCtx.destination);
+          osc.start(now + i * 0.11);
+          osc.stop(now + i * 0.11 + 0.95);
+        });
+      }
+
+      function playSoftPop() {
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(120, now + 0.14);
+        g.gain.setValueAtTime(0.06, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      }
+
+      // ============================================================
+      // 3. BASE DE MENSAJES PERSONALIZADOS Y GENÉRICOS
+      // ============================================================
+      function resolveMessage(rawInput, sebastianRole) {
+        const norm = normalizeText(rawInput);
+        const display = prettyName(rawInput);
+
+        // Si no escribió nada -> genérico sin nombre
+        if (!norm) {
+          return {
+            recipient: '¡Feliz Año Nuevo 2027!',
+            emotion: 'happy',
+            phrases: [
+              '¡Feliz Año Nuevo 2027!',
+              'Gracias por haber sido parte de este año.',
+              'Te deseo un 2027 lleno de salud, paz, éxitos y momentos inolvidables.',
+              '¡Que se cumplan todas tus metas y que nunca falten las razones para sonreír!'
+            ]
+          };
+        }
+
+        const has = (kw) => norm.includes(kw);
+
+        // 1. Mamá (Rosa)
+        if (has('mama') || has('rosa')) {
+          return {
+            recipient: 'Para Mamá 💛',
+            emotion: 'love',
+            phrases: [
+              '¡Feliz Año Nuevo 2027, mamá!',
+              'Gracias por todo lo que pasamos en el año que termina y por la fuerza para este nuevo que empieza.',
+              'Te deseo mucha salud, paz y que en este 2027 salgamos adelante juntos.',
+              'Que cumplamos todo lo que soñamos. ¡Te quiero muchísimo!'
+            ]
+          };
+        }
+
+        // 2. Novia (Andrea / Eylin)
+        if (has('andrea') || has('eylin')) {
+          return {
+            recipient: 'Para mi amor ❤️',
+            emotion: 'love',
+            phrases: [
+              '¡Feliz Año Nuevo 2027, mi amor!',
+              'Que este año sea de pura felicidad para nosotros.',
+              'Te amo muchísimo, quiero que siempre estemos juntos y que seamos muy felices.',
+              'Gracias por aguantarme todo el 2026...',
+              'pero tranquila, que en este 2027 también me vas a tener que aguantar, jajaja.',
+              '¡Por mil momentos más a tu lado!'
+            ]
+          };
+        }
+
+        // 3. Hermano (Andrés Felipe / Andrés) — va antes que Tío Felipe para no cruzarse
+        if (has('andres')) {
+          return {
+            recipient: 'Para mi hermano Andrés 🎉',
+            emotion: 'happy',
+            phrases: [
+              '¡Feliz Año Nuevo 2027, hermano!',
+              'Espero que la pases súper bien y que te diviertas al máximo.',
+              'Que este año venga lleno de buenas oportunidades, salud y éxitos para ti.',
+              '¡A darle con toda este 2027, un abrazo!'
+            ]
+          };
+        }
+
+        // 4. Tío Daniel
+        if (has('daniel')) {
+          return {
+            recipient: 'Para el Tío Daniel ✨',
+            emotion: 'funny',
+            phrases: [
+              '¡Feliz Año Nuevo 2027, tío Daniel!',
+              'Les deseo a ti, a tu esposa y a tu hija un año lleno de salud, bendiciones y mucha alegría en familia.',
+              'Que este 2027 les traiga muchos éxitos...',
+              'y eso sí, ¡cuando nos veamos espero que me gastes algo!',
+              'Un abrazo grande para los tres.'
+            ]
+          };
+        }
+
+        // 5. Tío Darío / Rubén
+        if (has('dario') || has('ruben')) {
+          return {
+            recipient: 'Para el Tío Darío ✨',
+            emotion: 'funny',
+            phrases: [
+              '¡Feliz Año Nuevo 2027, tío!',
+              'Te deseo un año excelente, lleno de mucha salud, tranquilidad y buenos momentos.',
+              'Ojalá nos podamos ver pronto para ponernos al día y, de paso, ¡para que me gastes algo!',
+              '¡Un fuerte abrazo!'
+            ]
+          };
+        }
+
+        // 6. Tío José Luis / Lucho
+        if (has('jose') || has('lucho') || has('luis')) {
+          return {
+            recipient: 'Para el Tío Lucho 🎉',
+            emotion: 'funny',
+            phrases: [
+              '¡Feliz Año Nuevo 2027, tío Lucho!',
+              'Lástima que no pudiste venir a la fiesta porque estuvo re buena...',
+              '¡espero que al menos me hayas dejado un buen pedazo de carne guardado!',
+              'Te deseo un año lleno de salud, alegría y muchos éxitos. ¡Un abrazo!'
+            ]
+          };
+        }
+
+        // 7. Tío Genaro / Gomeche
+        if (has('genaro') || has('jenaro') || has('genero') || has('jenero') || has('gomeche')) {
+          return {
+            recipient: 'Para el Tío Genaro 🎸',
+            emotion: 'funny',
+            phrases: [
+              '¡Feliz Año Nuevo 2027, tío Genaro!',
+              'Te deseo lo mejor este año y que te vaya súper bien en la música.',
+              'Este 2027 te puede ir todavía mejor, solo hay que pensar bien en cómo hacerte ver.',
+              'Y oye, ¡no seas tacaño! Cuando me contrates para ayudarte, págame un poquito más, jajaja.',
+              'Que sea un año lleno de salud y éxitos.'
+            ]
+          };
+        }
+
+        // 8. Tío Felipe Mesa
+        if (has('felipe mesa') || has('mesa') || has('tio felipe') || has('felipe')) {
+          return {
+            recipient: 'Para el Tío Felipe 😎',
+            emotion: 'happy',
+            phrases: [
+              '¡Feliz Año Nuevo 2027, tío Felipe!',
+              'Tú sí que eres un tío chido y relajado.',
+              'Te deseo que este año te vaya súper bien en todo lo que te propongas.',
+              'Que nunca falte la buena vibra, la salud y los buenos momentos. ¡Un abrazo grande!'
+            ]
+          };
+        }
+
+        // 9. Tías (Olga, Fidelia, Alcira)
+        if (has('olga') || has('fidelia') || has('alcira')) {
+          const tiaName = has('olga') ? 'Olga' : has('fidelia') ? 'Fidelia' : 'Alcira';
+          return {
+            recipient: `Para la Tía ${tiaName} 💐`,
+            emotion: 'warm',
+            phrases: [
+              `¡Feliz Año Nuevo 2027, tía ${tiaName}!`,
+              'Te deseo un año maravilloso lleno de salud, paz y muchas bendiciones.',
+              'Gracias por el cariño de siempre, que este nuevo año te traiga pura alegría.',
+              '¡Un abrazo enorme!'
+            ]
+          };
+        }
+
+        // 10. Sebastián (con elección Primo o Amigo)
+        if (has('sebastian') || has('sebas')) {
+          if (sebastianRole === 'amigo') {
+            return {
+              recipient: 'Para mi amigo Sebastián 🤝',
+              emotion: 'happy',
+              phrases: [
+                '¡Feliz Año Nuevo 2027, Sebastián!',
+                'Qué buena energía arrancar este año nuevo, parcero.',
+                'Te deseo un 2027 lleno de éxitos, metas cumplidas, salud y buenos momentos.',
+                '¡Gracias por la amistad y a darle con toda este año!'
+              ]
+            };
+          }
+          return {
+            recipient: 'Para mi primo Sebastián 🎉',
+            emotion: 'happy',
+            phrases: [
+              '¡Feliz Año Nuevo 2027, primo Sebastián!',
+              'Qué buena energía arrancar este año nuevo.',
+              'Te deseo un 2027 lleno de éxitos, metas cumplidas, salud y mucha diversión.',
+              '¡Ojalá nos veamos pronto para celebrar, un abrazo!'
+            ]
+          };
+        }
+
+        // 11. Amigo Cristian
+        if (has('cristian') || has('christian')) {
+          return {
+            recipient: 'Para mi amigo Cristian 🤝',
+            emotion: 'happy',
+            phrases: [
+              '¡Feliz Año Nuevo 2027, Cristian!',
+              'Qué buena energía arrancar este año nuevo, parcero.',
+              'Te deseo un 2027 lleno de éxitos, metas cumplidas, salud y buenos momentos.',
+              '¡Gracias por la amistad y a darle con toda este año!'
+            ]
+          };
+        }
+
+        // 12. Primos
+        const primosKeywords = [
+          'jhoan', 'johan', 'joan', 'yohan',
+          'santiago', 'pipe',
+          'estefani', 'estefany', 'stephany', 'estefania',
+          'lupe', 'guadalupe'
+        ];
+        if (primosKeywords.some((k) => has(k))) {
+          return {
+            recipient: `Para ${display} 🎉`,
+            emotion: 'happy',
+            phrases: [
+              `¡Feliz Año Nuevo 2027, ${display}!`,
+              'Qué buena energía arrancar este año nuevo.',
+              'Te deseo un 2027 lleno de éxitos, metas cumplidas, salud y mucha diversión.',
+              '¡Ojalá nos veamos pronto para celebrar, un abrazo!'
+            ]
+          };
+        }
+
+        // 13. Doña Lola / Lolita / Dolores
+        if (has('lola') || has('lolita') || has('dolis') || has('dolores')) {
+          return {
+            recipient: 'Para Doña Lola 💛',
+            emotion: 'warm',
+            phrases: [
+              '¡Feliz Año Nuevo 2027, doña Lola!',
+              'Quiero darle las gracias de corazón por haberme apoyado, ayudado y tendido la mano justo cuando más lo necesitaba.',
+              'Gracias por este año tan bonito de amistad y por ser como una segunda mamá para mí.',
+              'De verdad se le quiere muchísimo; le deseo un 2027 lleno de salud, alegría y miles de bendiciones.'
+            ]
+          };
+        }
+
+        // 14. Doña Marina
+        if (has('marina')) {
+          return {
+            recipient: 'Para Doña Marina ✨',
+            emotion: 'warm',
+            phrases: [
+              '¡Feliz Año Nuevo 2027, doña Marina!',
+              'Quiero darle las gracias de corazón por el apoyo que me brindó cuando más lo necesitaba.',
+              'Le deseo un año nuevo lleno de salud, tranquilidad y muchas bendiciones para usted y su familia.'
+            ]
+          };
+        }
+
+        // 15. Genérico con nombre (para cualquier otra persona)
+        return {
+          recipient: `Para ${display} ✨`,
+          emotion: 'happy',
+          phrases: [
+            `¡Feliz Año Nuevo 2027, ${display}!`,
+            'Qué alegría saludarte en este nuevo comienzo.',
+            'Te deseo un año increíble lleno de salud, prosperidad, nuevas oportunidades y mucha felicidad junto a los tuyos.',
+            '¡Un abrazo enorme y a romperla este 2027!'
+          ]
+        };
+      }
+
+      // ============================================================
+      // 4. SECUENCIA DE SUBTÍTULOS Y ANIMACIÓN DEL SALUDO
+      // ============================================================
+      function stopSpeechAndTimers() {
+        if (phraseTimer) {
+          clearTimeout(phraseTimer);
+          phraseTimer = null;
+        }
+        isSpeaking = false;
+      }
+
+      function showSubtitle(text) {
+        subtitleText.textContent = text;
+        subtitleText.classList.remove('subtitle-anim');
+        void subtitleText.offsetWidth;
+        subtitleText.classList.add('subtitle-anim');
+      }
+
+      function speakPhraseAt(idx) {
+        if (viewMode !== 'greeting') return;
+        if (idx >= currentPhrases.length) {
+          isSpeaking = false;
+          messageFinished = true;
+          // Fuegos artificiales de cierre
+          spawnFirework(window.innerWidth * 0.28, window.innerHeight * 0.22);
+          setTimeout(() => spawnFirework(window.innerWidth * 0.72, window.innerHeight * 0.24), 320);
+          return;
+        }
+
+        const phrase = currentPhrases[idx];
+        showSubtitle(phrase);
+        isSpeaking = true;
+
+        // Duración cómoda de lectura sincronizada con la animación del personaje
+        const readMs = clamp(phrase.length * 64, 2400, 6800);
+        phraseTimer = setTimeout(() => {
+          if (viewMode !== 'greeting') return;
+          speakPhraseAt(idx + 1);
+        }, readMs);
+      }
+
+      function startGreetingSequence(sebastianRole = null) {
+        const raw = nameInput.value.trim();
+        const norm = normalizeText(raw);
+
+        // Si escribió Sebastián y aún no eligió Primo / Amigo, mostrar selector
+        if ((norm.includes('sebastian') || norm.includes('sebas')) && !sebastianRole) {
+          sebastianBox.classList.remove('hidden');
+          return;
+        }
+
+        sebastianBox.classList.add('hidden');
+        lastSelectedSebastianRole = sebastianRole;
+
+        const data = resolveMessage(raw, sebastianRole);
+        greetingRecipient.textContent = data.recipient;
+        activeEmotion = data.emotion;
+        currentPhrases = data.phrases;
+        messageFinished = false;
+
+        stopSpeechAndTimers();
+        viewMode = 'greeting';
+        introView.classList.add('hidden');
+        messageOverlay.classList.remove('hidden');
+
+        playFestiveChime();
+        spawnFirework(window.innerWidth * 0.24, window.innerHeight * 0.25);
+        setTimeout(() => spawnFirework(window.innerWidth * 0.76, window.innerHeight * 0.22), 380);
+        setTimeout(() => spawnFirework(window.innerWidth * 0.5, window.innerHeight * 0.18), 820);
+
+        speakPhraseAt(0);
+      }
+
+      // ============================================================
+      // 5. CONTADOR EN TIEMPO REAL CON CAMBIO DE COLOR
+      // ============================================================
+      function updateCountdownUI() {
+        const now = Date.now();
+        const diff = TARGET_DATE - now;
+        const isMidnight = MODO_PRUEBA_YA_ES_12 || diff <= 0;
+
+        if (isMidnight) {
+          headerBadgeText.textContent = '¡YA SON LAS 12:00! • 2027';
+          headerBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-extrabold tracking-wider uppercase';
+          badgeDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+          countdownBox.classList.add('hidden');
+          actionBox.classList.remove('hidden');
+          return;
+        }
+
+        // Mostrar contador real bloqueado
+        countdownBox.classList.remove('hidden');
+        actionBox.classList.add('hidden');
+
+        const totalSec = Math.floor(diff / 1000);
+        const days = Math.floor(totalSec / 86400);
+        const hours = Math.floor((totalSec % 86400) / 3600);
+        const mins = Math.floor((totalSec % 3600) / 60);
+        const secs = totalSec % 60;
+
+        cdDays.textContent = String(days).padStart(2, '0');
+        cdHours.textContent = String(hours).padStart(2, '0');
+        cdMins.textContent = String(mins).padStart(2, '0');
+        cdSecs.textContent = String(secs).padStart(2, '0');
+
+        // Cambio progresivo de color conforme se acerca la medianoche
+        if (totalSec <= 60) {
+          // Último minuto: rojo/rosa intenso
+          countdownBox.className = 'w-full rounded-2xl border-2 border-rose-500/80 bg-rose-950/50 p-4 space-y-2.5 transition-colors duration-500 shadow-[0_0_30px_rgba(244,63,94,0.35)]';
+          countdownHint.className = 'text-[11px] font-black uppercase tracking-widest text-rose-300 animate-pulse';
+          countdownHint.textContent = '¡ÚLTIMOS SEGUNDOS PARA EL 2027!';
+          headerBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-500/20 border border-rose-400/60 text-rose-200 text-xs font-extrabold tracking-wider uppercase';
+          badgeDot.className = 'w-2 h-2 rounded-full bg-rose-400 animate-ping';
+        } else if (totalSec <= 3600) {
+          // Última hora: dorado cálido
+          countdownBox.className = 'w-full rounded-2xl border border-amber-400/70 bg-amber-950/35 p-4 space-y-2.5 transition-colors duration-500 shadow-[0_0_24px_rgba(245,158,11,0.25)]';
+          countdownHint.className = 'text-[11px] font-extrabold uppercase tracking-widest text-amber-300';
+          countdownHint.textContent = '¡Falta menos de una hora!';
+          headerBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-xs font-extrabold tracking-wider uppercase';
+          badgeDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        } else if (totalSec <= 86400) {
+          // Último día: violeta/fucsia
+          countdownBox.className = 'w-full rounded-2xl border border-fuchsia-500/50 bg-fuchsia-950/30 p-4 space-y-2.5 transition-colors duration-500';
+          countdownHint.className = 'text-[11px] font-bold uppercase tracking-widest text-fuchsia-300';
+          countdownHint.textContent = '¡Hoy recibimos el 2027!';
+          headerBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/40 text-fuchsia-200 text-xs font-extrabold tracking-wider uppercase';
+          badgeDot.className = 'w-2 h-2 rounded-full bg-fuchsia-400 animate-pulse';
+        } else {
+          // Más de 1 día: azul índigo nocturno
+          countdownBox.className = 'w-full rounded-2xl border border-indigo-500/40 bg-slate-950/75 p-4 space-y-2.5 transition-colors duration-500';
+          countdownHint.className = 'text-[11px] font-bold uppercase tracking-widest text-indigo-300';
+          countdownHint.textContent = 'Faltan para el 1 de enero de 2027';
+          headerBadge.className = 'inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-xs font-extrabold tracking-wider uppercase';
+          badgeDot.className = 'w-2 h-2 rounded-full bg-indigo-400 animate-pulse';
+        }
+      }
+
+      // ============================================================
+      // 6. ESTRELLAS Y FUEGOS ARTIFICIALES EN CANVAS
+      // ============================================================
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      let stars = [];
+      const fireworks = [];
+      let nextAutoFirework = 1.4;
+
+      function initStars() {
+        stars = Array.from({ length: 110 }, () => ({
+          x: Math.random() * W,
+          y: Math.random() * H * 0.85,
+          r: 0.7 + Math.random() * 1.9,
+          phase: Math.random() * Math.PI * 2,
+          speed: 1.2 + Math.random() * 2.5
+        }));
+      }
+
+      function spawnFirework(x, y) {
+        const palette = ['#fbbf24', '#38bdf8', '#f472b6', '#34d399', '#a78bfa', '#fb7185'];
+        const color = palette[Math.floor(Math.random() * palette.length)];
+        const count = 34;
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.16;
+          const spd = 70 + Math.random() * 160;
+          fireworks.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 1.0,
+            decay: 0.65 + Math.random() * 0.45,
+            size: 2.2 + Math.random() * 2.2,
+            color
+          });
+        }
+        if (viewMode === 'greeting') playSoftPop();
+      }
+
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = Math.floor(W * dpr);
+        canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        initStars();
+      }
+
+      // ============================================================
+      // 7. DIBUJO DEL PERSONAJE 2.5D (CON BRAZOS LÓGICOS SIN TRASPASAR)
+      // ============================================================
+      function drawRoundedRect(c, x, y, w, h, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.lineTo(x + w - r, y);
+        c.quadraticCurveTo(x + w, y, x + w, y + r);
+        c.lineTo(x + w, y + h - r);
+        c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        c.lineTo(x + r, y + h);
+        c.quadraticCurveTo(x, y + h, x, y + h - r);
+        c.lineTo(x, y + r);
+        c.quadraticCurveTo(x, y, x + r, y);
+        c.closePath();
+      }
+
+      // Dibuja un brazo articulado (hombro -> codo -> mano) usando ángulos naturales hacia afuera
+      function drawLogicalArm(c, shoulderX, shoulderY, upperAngle, elbowBend, skinColor, inkColor) {
+        const upperLen = 54;
+        const lowerLen = 50;
+
+        // Posición del codo
+        const elbowX = shoulderX + Math.sin(upperAngle) * upperLen;
+        const elbowY = shoulderY + Math.cos(upperAngle) * upperLen;
+
+        // Posición de la mano (el antebrazo gira a partir del ángulo del brazo superior)
+        const lowerAngle = upperAngle + elbowBend;
+        const handX = elbowX + Math.sin(lowerAngle) * lowerLen;
+        const handY = elbowY + Math.cos(lowerAngle) * lowerLen;
+
+        c.save();
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+
+        // Manga superior (blanca con contorno)
+        c.strokeStyle = inkColor;
+        c.lineWidth = 22;
+        c.beginPath();
+        c.moveTo(shoulderX, shoulderY);
+        c.lineTo(elbowX, elbowY);
+        c.stroke();
+
+        c.strokeStyle = '#f1f5f9';
+        c.lineWidth = 14;
+        c.beginPath();
+        c.moveTo(shoulderX, shoulderY);
+        c.lineTo(elbowX, elbowY);
+        c.stroke();
+
+        // Antebrazo (gris claro de la chaqueta con contorno)
+        c.strokeStyle = inkColor;
+        c.lineWidth = 20;
+        c.beginPath();
+        c.moveTo(elbowX, elbowY);
+        c.lineTo(handX, handY);
+        c.stroke();
+
+        c.strokeStyle = '#cbd5e1';
+        c.lineWidth = 12;
+        c.beginPath();
+        c.moveTo(elbowX, elbowY);
+        c.lineTo(handX, handY);
+        c.stroke();
+
+        // Mano
+        c.fillStyle = skinColor;
+        c.strokeStyle = inkColor;
+        c.lineWidth = 4.5;
+        c.beginPath();
+        c.arc(handX, handY, 12.5, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+
+        c.restore();
+      }
+
+      function drawCharacter(c, cx, cy, scale, t) {
+        const ink = '#141722';
+        const skin = '#ecc1a1';
+        const talkFactor = isSpeaking ? 1 : 0;
+
+        // Respiración y pequeño rebote natural al hablar
+        const breath = Math.sin(t * 2.4) * 3;
+        const talkBounce = talkFactor * Math.abs(Math.sin(t * 9.5)) * 4.5;
+        const bodyY = breath - talkBounce;
+        const headTilt = Math.sin(t * 1.7) * 0.035 + talkFactor * Math.sin(t * 5.2) * 0.03;
+
+        c.save();
+        c.translate(cx, cy);
+        c.scale(scale, scale);
+
+        // Sombra suave en el suelo
+        c.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        c.beginPath();
+        c.ellipse(0, 178, 72, 13, 0, 0, Math.PI * 2);
+        c.fill();
+
+        c.save();
+        c.translate(0, bodyY);
+
+        // 1. Piernas y tenis blancos
+        [-22, 22].forEach((lx) => {
+          c.fillStyle = '#1e293b';
+          c.strokeStyle = ink;
+          c.lineWidth = 6;
+          drawRoundedRect(c, lx - 12, 92, 24, 72, 10);
+          c.fill();
+          c.stroke();
+
+          // Tenis blanco
+          c.fillStyle = '#f8fafc';
+          c.beginPath();
+          c.ellipse(lx + (lx < 0 ? -4 : 4), 168, 22, 10, 0, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+        });
+
+        // 2. Capucha trasera de la chaqueta
+        c.fillStyle = '#cbd5e1';
+        c.strokeStyle = ink;
+        c.lineWidth = 6;
+        c.beginPath();
+        c.ellipse(0, -14, 52, 24, 0, Math.PI, Math.PI * 2);
+        c.fill();
+        c.stroke();
+
+        // 3. Brazos articulados con ángulos estrictamente hacia afuera (NUNCA cruzan el torso)
+        // Sistema angular: 0 = recto abajo, negativo = hacia izquierda (-X), positivo = hacia derecha (+X)
+        let leftUpper = -0.34 - Math.sin(t * 2.2) * 0.06;
+        let leftBend = -0.18;
+        let rightUpper = 0.34 + Math.sin(t * 2.2) * 0.06;
+        let rightBend = 0.18;
+
+        if (isSpeaking) {
+          // Brazo derecho saluda / gesticula alegre hacia arriba-afuera (rango seguro [1.35, 2.35])
+          rightUpper = 1.95 + Math.sin(t * 6.8) * 0.24;
+          rightBend = 0.42 + Math.sin(t * 10.5) * 0.22;
+          // Brazo izquierdo acompaña hacia afuera-abajo (rango seguro [-0.85, -0.32])
+          leftUpper = -0.48 - Math.abs(Math.sin(t * 4.4)) * 0.28;
+          leftBend = -0.32 - Math.abs(Math.cos(t * 4.4)) * 0.2;
+        } else if (messageFinished) {
+          // Ambos brazos celebrando ligeramente abiertos hacia afuera
+          leftUpper = -1.65 - Math.sin(t * 3.5) * 0.12;
+          leftBend = -0.35;
+          rightUpper = 1.65 + Math.sin(t * 3.5) * 0.12;
+          rightBend = 0.35;
+        }
+
+        // Clamp de seguridad absoluta: izquierdo siempre <= -0.28, derecho siempre >= 0.28
+        leftUpper = Math.min(-0.28, leftUpper);
+        leftBend = Math.min(-0.08, leftBend);
+        rightUpper = Math.max(0.28, rightUpper);
+        rightBend = Math.max(0.08, rightBend);
+
+        drawLogicalArm(c, -56, 8, leftUpper, leftBend, skin, ink);
+        drawLogicalArm(c, 56, 8, rightUpper, rightBend, skin, ink);
+
+        // 4. Torso: Chaqueta blanca arriba + gris abajo con cremallera central
+        drawRoundedRect(c, -54, -12, 108, 114, 24);
+        c.fillStyle = '#cbd5e1';
+        c.fill();
+
+        c.save();
+        drawRoundedRect(c, -54, -12, 108, 114, 24);
+        c.clip();
+
+        // Mitad superior blanca
+        c.fillStyle = '#f8fafc';
+        c.fillRect(-60, -16, 120, 56);
+        c.strokeStyle = '#94a3b8';
+        c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(-60, 40);
+        c.lineTo(60, 40);
+        c.stroke();
+
+        // Camiseta cuello V blanca al centro
+        c.fillStyle = '#ffffff';
+        c.beginPath();
+        c.moveTo(-22, -14);
+        c.lineTo(0, 32);
+        c.lineTo(22, -14);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = '#cbd5e1';
+        c.lineWidth = 2.5;
+        c.stroke();
+
+        // Cremallera oscura central
+        c.strokeStyle = '#334155';
+        c.lineWidth = 5;
+        c.beginPath();
+        c.moveTo(0, 30);
+        c.lineTo(0, 104);
+        c.stroke();
+        c.fillStyle = '#1e293b';
+        drawRoundedRect(c, -4.5, 34, 9, 15, 3);
+        c.fill();
+
+        // Cordones de la capucha
+        c.strokeStyle = '#e2e8f0';
+        c.lineWidth = 3.5;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(-18, -2); c.lineTo(-18, 30);
+        c.moveTo(18, -2); c.lineTo(18, 30);
+        c.stroke();
+        c.restore();
+
+        // Contorno del torso
+        drawRoundedRect(c, -54, -12, 108, 114, 24);
+        c.strokeStyle = ink;
+        c.lineWidth = 6;
+        c.stroke();
+
+        // 5. Cabeza expresiva
+        c.save();
+        c.translate(0, -86);
+        c.rotate(headTilt);
+
+        // Cuello
+        c.fillStyle = '#dfa983';
+        c.strokeStyle = ink;
+        c.lineWidth = 5.5;
+        drawRoundedRect(c, -15, 52, 30, 26, 8);
+        c.fill();
+        c.stroke();
+
+        // Orejas
+        [-68, 68].forEach((ex) => {
+          c.fillStyle = '#e6b898';
+          c.strokeStyle = ink;
+          c.lineWidth = 5.5;
+          c.beginPath();
+          c.ellipse(ex, 6, 12, 17, 0, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+        });
+
+        // Rostro con ligero sombreado 2.5D
+        const faceGrad = c.createRadialGradient(-18, -18, 12, 0, 0, 78);
+        faceGrad.addColorStop(0, '#f5d2b8');
+        faceGrad.addColorStop(1, '#e4b391');
+        c.fillStyle = faceGrad;
+        c.strokeStyle = ink;
+        c.lineWidth = 6;
+        c.beginPath();
+        c.ellipse(0, 0, 68, 71, 0, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+
+        // Rubor suave
+        const blushAlpha = activeEmotion === 'love' ? 0.52 : 0.3;
+        c.fillStyle = `rgba(244, 114, 144, ${blushAlpha})`;
+        c.beginPath();
+        c.ellipse(-38, 18, 15, 9, 0, 0, Math.PI * 2);
+        c.ellipse(38, 18, 15, 9, 0, 0, Math.PI * 2);
+        c.fill();
+
+        // Cabello negro abundante con volumen y ondas naturales (inspirado en tu foto)
+        c.fillStyle = '#1b1817';
+        c.strokeStyle = ink;
+        c.lineWidth = 6;
+        c.lineJoin = 'round';
+        c.beginPath();
+        c.moveTo(-68, -8);
+        c.bezierCurveTo(-86, -42, -78, -88, -46, -108);
+        c.quadraticCurveTo(-18, -126, 6, -122);
+        c.quadraticCurveTo(40, -128, 62, -102);
+        c.bezierCurveTo(86, -80, 84, -38, 68, -8);
+        c.lineTo(58, -12);
+        c.quadraticCurveTo(56, -44, 42, -54);
+        c.quadraticCurveTo(10, -62, -42, -54);
+        c.quadraticCurveTo(-56, -44, -58, -12);
+        c.closePath();
+        c.fill();
+        c.stroke();
+
+        // Reflejos / ondas del cabello
+        c.strokeStyle = 'rgba(120, 108, 102, 0.45)';
+        c.lineWidth = 4;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(-42, -84); c.quadraticCurveTo(-12, -108, 24, -95);
+        c.moveTo(8, -78); c.quadraticCurveTo(36, -90, 52, -74);
+        c.moveTo(-30, -70); c.quadraticCurveTo(-4, -80, 16, -72);
+        c.stroke();
+
+        // Ojos expresivos con parpadeo
+        const openRatio = 1 - blinkAmount * 0.92;
+        [-26, 26].forEach((ex) => {
+          const ey = -3;
+          if (openRatio < 0.25) {
+            c.strokeStyle = ink;
+            c.lineWidth = 5;
+            c.lineCap = 'round';
+            c.beginPath();
+            c.moveTo(ex - 12, ey);
+            c.quadraticCurveTo(ex, ey + 5, ex + 12, ey);
+            c.stroke();
+          } else {
+            const h = 13 * openRatio;
+            c.fillStyle = '#ffffff';
+            c.strokeStyle = ink;
+            c.lineWidth = 4;
+            c.beginPath();
+            c.ellipse(ex, ey, 12.5, h, 0, 0, Math.PI * 2);
+            c.fill();
+            c.stroke();
+
+            c.fillStyle = '#181414';
+            c.beginPath();
+            c.arc(ex, ey + 1, Math.min(7, h - 1.5), 0, Math.PI * 2);
+            c.fill();
+
+            // Brillo en ojos
+            c.fillStyle = '#ffffff';
+            c.beginPath();
+            c.arc(ex - 2.5, ey - 2.5, 2.6, 0, Math.PI * 2);
+            c.fill();
+          }
+        });
+
+        // Cejas
+        c.strokeStyle = '#1b1817';
+        c.lineWidth = 6;
+        c.lineCap = 'round';
+        const browLift = talkFactor * Math.sin(t * 6) * 2.5;
+        c.beginPath();
+        c.moveTo(-40, -25 - browLift);
+        c.quadraticCurveTo(-26, -29 - browLift, -12, -25 - browLift);
+        c.moveTo(12, -25 - browLift);
+        c.quadraticCurveTo(26, -29 - browLift, 40, -25 - browLift);
+        c.stroke();
+
+        // Nariz sutil
+        c.strokeStyle = '#9a684c';
+        c.lineWidth = 3.2;
+        c.beginPath();
+        c.arc(0, 14, 5, Math.PI * 0.15, Math.PI * 0.85);
+        c.stroke();
+
+        // Boca animada sincronizada con la lectura
+        if (isSpeaking) {
+          const openH = 4 + Math.abs(Math.sin(t * 14.5)) * 12;
+          c.fillStyle = '#6b1d2b';
+          c.strokeStyle = ink;
+          c.lineWidth = 4.2;
+          c.beginPath();
+          c.ellipse(0, 35, 14, openH, 0, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+        } else {
+          // Sonrisa cálida
+          c.strokeStyle = ink;
+          c.lineWidth = 4.8;
+          c.lineCap = 'round';
+          c.beginPath();
+          c.moveTo(-16, 33);
+          c.quadraticCurveTo(0, 44, 16, 33);
+          c.stroke();
+        }
+
+        c.restore(); // Fin cabeza
+        c.restore(); // Fin bodyY
+        c.restore(); // Fin personaje
+      }
+
+      // ============================================================
+      // 8. BUCLE PRINCIPAL DE ANIMACIÓN
+      // ============================================================
+      let lastTs = null;
+
+      function animate(ts) {
+        if (lastTs === null) lastTs = ts;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        const t = ts / 1000;
+
+        // Parpadeo orgánico
+        blinkTimer -= dt;
+        if (blinkTimer <= 0) {
+          blinkAmount = 1;
+          blinkTimer = 2.6 + Math.random() * 2.4;
+        }
+        blinkAmount = Math.max(0, blinkAmount - dt * 9);
+
+        // Cielo nocturno degradado
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+        bgGrad.addColorStop(0, '#040712');
+        bgGrad.addColorStop(0.6, '#0b132b');
+        bgGrad.addColorStop(1, '#121830');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Estrellas parpadeando
+        for (const s of stars) {
+          const alpha = 0.35 + 0.65 * Math.abs(Math.sin(t * s.speed + s.phase));
+          ctx.fillStyle = `rgba(241, 245, 249, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Fuegos artificiales automáticos en el modo saludo
+        if (viewMode === 'greeting') {
+          nextAutoFirework -= dt;
+          if (nextAutoFirework <= 0) {
+            spawnFirework(W * (0.15 + Math.random() * 0.7), H * (0.12 + Math.random() * 0.28));
+            nextAutoFirework = 1.6 + Math.random() * 1.4;
+          }
+        }
+
+        // Actualizar y dibujar partículas de fuegos artificiales
+        for (let i = fireworks.length - 1; i >= 0; i--) {
+          const p = fireworks[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 120 * dt;
+          p.vx *= 0.985;
+          p.life -= p.decay * dt;
+          if (p.life <= 0) {
+            fireworks.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life);
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Dibujar el personaje 2.5D centrado cuando está en modo saludo
+        if (viewMode === 'greeting') {
+          const charScale = clamp(Math.min(W / 410, H / 720), 0.75, 1.35);
+          drawCharacter(ctx, W / 2, H * 0.45, charScale, t);
+        }
+
+        requestAnimationFrame(animate);
+      }
+
+      // ============================================================
+      // 9. EVENTOS DE INTERFAZ E INICIALIZACIÓN
+      // ============================================================
+      openMsgBtn.addEventListener('click', () => startGreetingSequence(null));
+      sebPrimoBtn.addEventListener('click', () => startGreetingSequence('primo'));
+      sebAmigoBtn.addEventListener('click', () => startGreetingSequence('amigo'));
+
+      nameInput.addEventListener('input', () => {
+        sebastianBox.classList.add('hidden');
+      });
+
+      nameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !actionBox.classList.contains('hidden')) {
+          startGreetingSequence(null);
+        }
+      });
+
+      repeatBtn.addEventListener('click', () => {
+        startGreetingSequence(lastSelectedSebastianRole);
+      });
+
+      otherNameBtn.addEventListener('click', () => {
+        stopSpeechAndTimers();
+        viewMode = 'intro';
+        messageOverlay.classList.add('hidden');
+        introView.classList.remove('hidden');
+        sebastianBox.classList.add('hidden');
+        nameInput.value = '';
+        nameInput.focus();
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+
+      window.onload = () => {
+        resizeCanvas();
+        updateCountdownUI();
+        setInterval(updateCountdownUI, 1000);
+        requestAnimationFrame(animate);
+      };
+    })();
+  </script>
+</body>
+</html>
